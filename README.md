@@ -2,7 +2,7 @@
 
 Contrôles de CI communs aux dépôts [lootopia-backend](https://github.com/RenaissanceLootopia/lootopia-backend) et [lootopia-frontend](https://github.com/RenaissanceLootopia/lootopia-frontend). Une correction faite ici s'applique aux deux dépôts dès qu'ils passent à la nouvelle version. La décision est décrite dans l'ADR-012 du backend.
 
-Le dépôt contient deux actions composites. Chaque dépôt garde son propre workflow et son propre job, et appelle l'action comme une étape. Les noms des contrôles obligatoires des rulesets (« Validation des commits et du titre », « Publier la version ») ne changent donc pas.
+Le dépôt contient trois actions composites. Chaque dépôt garde son propre workflow et son propre job, et appelle l'action comme une étape. Les noms des contrôles obligatoires des rulesets (« Validation des commits et du titre », « Publier la version ») ne changent donc pas.
 
 ## conventions
 
@@ -65,6 +65,35 @@ Ce qui est propre à chaque dépôt reste chez lui, dans `.release/version.mjs`.
 
 Le checkout se fait avec la clé de déploiement du dépôt (secret `RELEASE_DEPLOY_KEY`) : le ruleset de `main` ne laisse pousser directement qu'elle (ADR-011 du backend).
 
+## coverage
+
+Écrit dans le résumé du job la couverture des tests du projet (lignes et branches), puis, sur une pull request, celle des fichiers modifiés, au total et fichier par fichier. Seuls les fichiers présents dans le rapport comptent : les tests et les fichiers exclus de la mesure n'apparaissent pas. L'action ne fait jamais échouer le job, aucun seuil n'est fixé pour l'instant. Le rapport HTML reste à publier en artefact par le dépôt appelant.
+
+Deux formats de rapport sont lus, sans dépendance : le XML de JaCoCo (backend) et le `json-summary` de Vitest (frontend, reporter `json-summary` de `@vitest/coverage-v8`).
+
+```yaml
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      # ... tests avec couverture ...
+      - uses: RenaissanceLootopia/lootopia-ci/coverage@v1.1.0
+        if: ${{ !cancelled() }}
+        with:
+          format: jacoco
+          report: target/site/jacoco/jacoco.xml
+          title: Couverture des tests, backend
+          base-sha: ${{ github.event.pull_request.base.sha }}
+          head-sha: ${{ github.event.pull_request.head.sha }}
+```
+
+| Entrée | Rôle | Défaut |
+| --- | --- | --- |
+| `format` | `jacoco` ou `istanbul` | obligatoire |
+| `report` | Chemin du rapport | obligatoire |
+| `title` | Titre de la section du résumé | `Couverture des tests` |
+| `source-root` | Dossier des sources Java, pour un rapport JaCoCo | `src/main/java` |
+| `base-sha`, `head-sha` | Révisions comparées pour les fichiers modifiés ; vides hors pull request | vides |
+
 ## Versions
 
 Les dépôts appellent une version figée par tag (`@v1.0.0`), jamais `@main`. Pour livrer une correction :
@@ -81,6 +110,7 @@ Un tag publié ne se déplace pas.
 bash conventions/test-conventions.sh
 npm ci --prefix release --ignore-scripts
 node --test release/policy.check.mjs
+node --test coverage/coverage.check.mjs
 ```
 
 La CI du dépôt lance ces tests sur chaque pull request et vérifie ses propres titres et commits avec l'action `conventions` de la pull request.
