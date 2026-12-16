@@ -1,0 +1,39 @@
+name: Publier la version
+description: Calcule la version avec semantic-release, met à jour le journal et le fichier de version du dépôt, pousse le commit et le tag sur main, puis crée la release GitHub.
+
+inputs:
+  github-token:
+    description: Jeton utilisé par la CLI gh pour créer la release.
+    required: true
+  first-production:
+    description: Publier la première version de production (1.0.0).
+    required: false
+    default: "false"
+  version-module:
+    description: Module du dépôt qui lit et écrit sa version (readVersion, writeVersion, versionFiles).
+    required: false
+    default: .release/version.mjs
+  assets:
+    description: Fichiers à joindre à la release, un chemin par ligne. Un fichier absent est ignoré.
+    required: false
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    # Le dépôt appelant doit être récupéré avec tout son historique et une clé autorisée à pousser
+    # sur main (ruleset, ADR-011 du backend) : le commit et le tag de version partent avec elle.
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 24
+    - name: Installer semantic-release
+      shell: bash
+      run: npm ci --prefix "$GITHUB_ACTION_PATH" --ignore-scripts
+    - name: Publier sur GitHub
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.github-token }}
+        FIRST_PRODUCTION: ${{ inputs.first-production }}
+        VERSION_MODULE: ${{ inputs.version-module }}
+        RELEASE_ASSETS: ${{ inputs.assets }}
+      run: node "$GITHUB_ACTION_PATH/publish.mjs"

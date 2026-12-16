@@ -1,0 +1,25 @@
+name: Commits conventionnels
+description: Vérifie que le titre de la pull request et ses commits suivent Conventional Commits avec une clé Jira LOOT.
+
+inputs:
+  pr-title:
+    description: Titre de la pull request.
+    required: true
+  base-sha:
+    description: Révision de la branche cible. Ses commits ne sont pas revérifiés.
+    required: true
+  head-sha:
+    description: Dernière révision de la pull request.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    # Le dépôt appelant doit être récupéré avec tout son historique (fetch-depth: 0).
+    - name: Vérifier la pull request
+      shell: bash
+      env:
+        PR_TITLE: ${{ inputs.pr-title }}
+        BASE_SHA: ${{ inputs.base-sha }}
+        HEAD_SHA: ${{ inputs.head-sha }}
+      run: bash "$GITHUB_ACTION_PATH/check-conventions.sh" "$BASE_SHA" "$HEAD_SHA"
