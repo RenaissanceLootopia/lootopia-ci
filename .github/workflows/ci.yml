@@ -28,6 +28,8 @@ jobs:
         run: node --test release/policy.check.mjs
       - name: Syntaxe du script de publication
         run: node --check release/publish.mjs
+      - name: Résumé de couverture
+        run: node --test coverage/coverage.check.mjs
 
   conventions:
     name: Validation des commits et du titre

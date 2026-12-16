@@ -1,0 +1,41 @@
+name: Couverture des tests
+description: Écrit dans le résumé du job la couverture globale (lignes, branches) et celle des fichiers modifiés par la pull request.
+
+inputs:
+  format:
+    description: Format du rapport, jacoco (XML de JaCoCo) ou istanbul (json-summary de Vitest).
+    required: true
+  report:
+    description: Chemin du rapport, relatif à la racine du dépôt.
+    required: true
+  title:
+    description: Titre de la section dans le résumé du job.
+    required: false
+    default: Couverture des tests
+  source-root:
+    description: Dossier des sources Java, pour retrouver les fichiers d'un rapport JaCoCo.
+    required: false
+    default: src/main/java
+  base-sha:
+    description: Révision de la branche cible. Vide hors pull request, la section des fichiers modifiés est alors omise.
+    required: false
+    default: ""
+  head-sha:
+    description: Dernière révision de la pull request.
+    required: false
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    # Le dépôt appelant doit être récupéré avec tout son historique (fetch-depth: 0) pour comparer base et head.
+    - name: Résumer la couverture
+      shell: bash
+      env:
+        COVERAGE_FORMAT: ${{ inputs.format }}
+        COVERAGE_REPORT: ${{ inputs.report }}
+        COVERAGE_TITLE: ${{ inputs.title }}
+        SOURCE_ROOT: ${{ inputs.source-root }}
+        BASE_SHA: ${{ inputs.base-sha }}
+        HEAD_SHA: ${{ inputs.head-sha }}
+      run: node "$GITHUB_ACTION_PATH/coverage.mjs"
